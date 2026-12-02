@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>미적분Ⅰ 개념 퀴즈 달리기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #f4f6f5; color: #1f2d2b; min-height: 100vh;
+    display: flex; justify-content: center; padding: 24px 16px;
+  }
+  .wrap { width: 100%; max-width: 640px; }
+  h1 { font-size: 26px; text-align: center; margin-bottom: 6px; }
+  .sub { text-align: center; color: #5b6b68; margin-bottom: 24px; }
+  .card {
+    background: #fff; border-radius: 16px; padding: 24px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 16px;
+  }
+  .hidden { display: none; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  input {
+    width: 100%; padding: 14px; font-size: 17px; border: 2px solid #d5dedc;
+    border-radius: 10px; margin-bottom: 16px;
+  }
+  input:focus { outline: none; border-color: #3f6b66; }
+  button {
+    width: 100%; padding: 16px; font-size: 18px; font-weight: 700; border: none;
+    border-radius: 12px; cursor: pointer; background: #3f6b66; color: #fff;
+  }
+  button:hover { background: #335753; }
+  .btn-light { background: #e8eeec; color: #1f2d2b; margin-top: 10px; }
+  .btn-light:hover { background: #dbe4e1; }
+
+  /* 달리기 트랙 */
+  .track {
+    position: relative; height: 64px; background: #e3ebe9; border-radius: 32px;
+    margin-bottom: 8px; overflow: hidden;
+  }
+  .track::after {
+    content: "🏁"; position: absolute; right: 12px; top: 50%;
+    transform: translateY(-50%); font-size: 28px;
+  }
+  .runner {
+    position: absolute; top: 50%; left: 8px; transform: translateY(-50%) scaleX(-1);
+    font-size: 40px; transition: left 0.6s ease;
+  }
+  .progress-text { text-align: right; color: #5b6b68; font-size: 14px; margin-bottom: 16px; }
+
+  /* 문제 */
+  .q-num { color: #e07b39; font-weight: 700; margin-bottom: 8px; }
+  .q-std { color: #8a9996; font-size: 13px; font-weight: 500; margin-left: 6px; }
+  .q-text { font-size: 20px; font-weight: 700; line-height: 1.6; margin-bottom: 20px; white-space: pre-line; }
+  .choices { display: grid; gap: 12px; }
+  .choice { background: #fff; color: #1f2d2b; border: 2px solid #d5dedc; font-size: 19px; }
+  .choice:hover { background: #f1f5f4; }
+  .choice.correct { background: #e3f4e8; border-color: #3a9b5c; }
+  .choice.wrong { background: #fbe6e2; border-color: #d65a45; }
+  .feedback { margin-top: 16px; padding: 14px; border-radius: 10px; line-height: 1.7; }
+  .feedback.ok { background: #e3f4e8; }
+  .feedback.no { background: #fbe6e2; }
+
+  /* 결과 */
+  .score { font-size: 48px; font-weight: 800; text-align: center; color: #3f6b66; }
+  .result-msg { text-align: center; margin: 8px 0 20px; color: #5b6b68; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid #e3ebe9; text-align: left; }
+  th { color: #5b6b68; font-weight: 600; }
+  .ox-o { color: #3a9b5c; font-weight: 700; }
+  .ox-x { color: #d65a45; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏃 미적분Ⅰ 개념 달리기</h1>
+  <p class="sub">극한·연속부터 미분·적분까지, 맞히면 앞으로!</p>
+
+  <!-- 시작 화면 -->
+  <div id="start-screen" class="card">
+    <label for="nickname">번호 또는 닉네임 (실명은 쓰지 마세요)</label>
+    <input id="nickname" placeholder="예: 3번, 미분왕" maxlength="12">
+    <button id="start-btn">출발! 🏁</button>
+  </div>
+
+  <!-- 게임 화면 -->
+  <div id="game-screen" class="hidden">
+    <div class="track"><div class="runner" id="runner">🏃</div></div>
+    <p class="progress-text" id="progress-text"></p>
+    <div class="card">
+      <p class="q-num" id="q-num"></p>
+      <p class="q-text" id="q-text"></p>
+      <div class="choices" id="choices"></div>
+      <div id="feedback" class="feedback hidden"></div>
+      <button id="next-btn" class="hidden" style="margin-top:16px">다음 문제 →</button>
+    </div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div id="result-screen" class="hidden">
+    <div class="card">
+      <p class="score" id="score"></p>
+      <p class="result-msg" id="result-msg"></p>
+      <table>
+        <thead><tr><th>문항</th><th>정답</th><th>결과</th></tr></thead>
+        <tbody id="result-table"></tbody>
+      </table>
+      <button id="retry-btn" style="margin-top:20px">다시 달리기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ✏️ 여기만 바꾸면 내 교과 퀴즈가 됩니다!
+//   q        : 문제 (줄바꿈은 \n)
+//   choices  : 보기 (몇 개든 가능)
+//   answer   : 정답 (choices 안의 글자와 똑같이)
+//   standard : 성취기준 (2022 개정 미적분Ⅰ)
+//   tip      : 해설
+// ============================================================
+const QUESTIONS = [
+  // ── 함수의 극한과 연속 ──
+  { id: 1,
+    q: "참일까, 거짓일까?\n\n“lim(x→a) f(x)의 값이 존재하려면 f(a)가 반드시 정의되어 있어야 한다.”",
+    choices: ["참", "거짓"], answer: "거짓",
+    standard: "[12미적Ⅰ-01-01]",
+    tip: "극한은 x가 a에 '한없이 가까워질 때'의 값이에요. 예를 들어 f(x) = (x² − 1)/(x − 1)은 x = 1에서 정의되지 않지만, lim(x→1) f(x) = 2로 극한값이 존재해요." },
+
+  { id: 2,
+    q: "lim(x→2) (x² − 4)/(x − 2) 의 값은?",
+    choices: ["0", "2", "4", "존재하지 않는다"], answer: "4",
+    standard: "[12미적Ⅰ-01-02]",
+    tip: "0/0 꼴이므로 인수분해해서 약분해요. (x − 2)(x + 2)/(x − 2) = x + 2 → x가 2에 가까워지면 4예요." },
+
+  { id: 3,
+    q: "함수 f(x)가 x = a에서 연속이기 위한 조건이 아닌 것은?",
+    choices: ["f(a)가 정의된다", "lim(x→a) f(x)가 존재한다", "lim(x→a) f(x) = f(a)", "f′(a)가 존재한다"],
+    answer: "f′(a)가 존재한다",
+    standard: "[12미적Ⅰ-01-03]",
+    tip: "연속의 세 조건은 ① f(a) 정의 ② 극한값 존재 ③ 극한값 = 함숫값이에요. f′(a)의 존재(미분가능)는 연속보다 더 강한 조건이라 연속의 조건이 아니에요." },
+
+  // ── 미분 ──
+  { id: 4,
+    q: "참일까, 거짓일까?\n\n“함수 f(x)가 x = a에서 연속이면, x = a에서 반드시 미분가능하다.”",
+    choices: ["참", "거짓"], answer: "거짓",
+    standard: "[12미적Ⅰ-02-02]",
+    tip: "반례: f(x) = |x|는 x = 0에서 연속이지만 뾰족한 점이라 미분가능하지 않아요. 거꾸로 '미분가능 ⇒ 연속'은 항상 참이에요." },
+
+  { id: 5,
+    q: "미분계수 f′(a)의 기하적 의미로 옳은 것은?",
+    choices: ["점 (a, f(a))에서의 접선의 기울기", "x = a에서의 함숫값", "곡선의 x절편", "구간 [0, a]에서의 평균변화율"],
+    answer: "점 (a, f(a))에서의 접선의 기울기",
+    standard: "[12미적Ⅰ-02-01]",
+    tip: "평균변화율(할선의 기울기)에서 구간을 한없이 좁힌 극한이 f′(a), 즉 접선의 기울기예요." },
+
+  { id: 6,
+    q: "f(x) = (x² + 1)(x − 3)일 때, f′(1)의 값은?",
+    choices: ["−4", "−2", "0", "2"], answer: "−2",
+    standard: "[12미적Ⅰ-02-04]",
+    tip: "곱의 미분법: f′(x) = 2x(x − 3) + (x² + 1)·1 → f′(1) = 2·(−2) + 2 = −2예요." },
+
+  { id: 7,
+    q: "곡선 y = x² − 3x 위의 점 (1, −2)에서의 접선의 방정식은?",
+    choices: ["y = −x − 1", "y = −x + 1", "y = x − 3", "y = −2x"], answer: "y = −x − 1",
+    standard: "[12미적Ⅰ-02-05]",
+    tip: "y′ = 2x − 3이므로 x = 1에서 기울기는 −1. y − (−2) = −1·(x − 1) → y = −x − 1이에요." },
+
+  { id: 8,
+    q: "참일까, 거짓일까?\n\n“f′(a) = 0이면 함수 f(x)는 x = a에서 반드시 극값을 갖는다.”",
+    choices: ["참", "거짓"], answer: "거짓",
+    standard: "[12미적Ⅰ-02-07]",
+    tip: "반례: f(x) = x³은 f′(0) = 0이지만 x = 0 좌우에서 계속 증가해서 극값이 없어요. f′(x)의 부호가 바뀌어야 극값이에요." },
+
+  { id: 9,
+    q: "함수 f(x) = x²에 대하여 구간 [0, 2]에서 평균값 정리를 만족시키는 c의 값은?",
+    choices: ["1/2", "1", "3/2", "2"], answer: "1",
+    standard: "[12미적Ⅰ-02-06]",
+    tip: "평균변화율 (f(2) − f(0))/(2 − 0) = 4/2 = 2. f′(c) = 2c = 2이므로 c = 1이에요. (0 < c < 2 만족)" },
+
+  // ── 적분 ──
+  { id: 10,
+    q: "∫ (3x² + 2x) dx 를 바르게 구한 것은? (C는 적분상수)",
+    choices: ["x³ + x² + C", "x³ + x²", "6x + 2", "3x³ + 2x² + C"], answer: "x³ + x² + C",
+    standard: "[12미적Ⅰ-03-02]",
+    tip: "∫xⁿ dx = xⁿ⁺¹/(n+1) + C. 3x² → x³, 2x → x². 부정적분에서는 적분상수 C를 꼭 붙여야 해요!" },
+
+  { id: 11,
+    q: "∫₀² (3x² − 2x) dx 의 값은?",
+    choices: ["2", "4", "8", "12"], answer: "4",
+    standard: "[12미적Ⅰ-03-04]",
+    tip: "[x³ − x²]₀² = (8 − 4) − 0 = 4예요." },
+
+  { id: 12,
+    q: "곡선 y = x² − 2x와 x축으로 둘러싸인 부분의 넓이는?",
+    choices: ["−4/3", "2/3", "4/3", "8/3"], answer: "4/3",
+    standard: "[12미적Ⅰ-03-05]",
+    tip: "교점은 x = 0, 2이고 그 사이에서 곡선이 x축 아래에 있어요. ∫₀² (x² − 2x) dx = −4/3이므로 넓이는 절댓값 4/3. 넓이는 항상 양수예요!" },
+];
+
+// ------------------------------------------------------------
+// 아래부터는 게임 동작 코드예요. (바꾸지 않아도 됩니다)
+// ------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+let nickname = "";
+let current = 0;
+let records = [];      // 이번 판 기록: { question_id, correct, time_ms }
+let questionStart = 0;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function show(screen) {
+  ["start-screen", "game-screen", "result-screen"].forEach(s =>
+    $(s).classList.toggle("hidden", s !== screen));
+}
+
+function moveRunner() {
+  const correctCount = records.filter(r => r.correct).length;
+  const percent = correctCount / QUESTIONS.length;
+  // 트랙 왼쪽 끝(8px)에서 결승선 앞(약 85%)까지 이동
+  $("runner").style.left = `calc(8px + ${percent * 85}%)`;
+  $("progress-text").textContent = `맞힌 문제 ${correctCount} / ${QUESTIONS.length}`;
+}
+
+function showQuestion() {
+  const item = QUESTIONS[current];
+  $("q-num").innerHTML = `${current + 1}번 문제<span class="q-std">${item.standard}</span>`;
+  $("q-text").textContent = item.q;
+  $("feedback").classList.add("hidden");
+  $("next-btn").classList.add("hidden");
+  const box = $("choices");
+  box.innerHTML = "";
+  // 참/거짓 문제는 순서를 고정, 나머지는 섞기
+  const isOX = item.choices.length === 2 && item.choices.includes("참");
+  (isOX ? item.choices : shuffle(item.choices)).forEach(choice => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = choice;
+    btn.onclick = () => answer(choice, btn);
+    box.appendChild(btn);
+  });
+  questionStart = Date.now();
+}
+
+function answer(choice, btn) {
+  const item = QUESTIONS[current];
+  const correct = choice === item.answer;
+  records.push({ question_id: item.id, correct, time_ms: Date.now() - questionStart });
+
+  document.querySelectorAll(".choice").forEach(b => {
+    b.disabled = true;
+    if (b.textContent === item.answer) b.classList.add("correct");
+  });
+  if (!correct) btn.classList.add("wrong");
+
+  const fb = $("feedback");
+  fb.className = "feedback " + (correct ? "ok" : "no");
+  fb.innerHTML = (correct ? "⭕ 정답! 앞으로 달려요!<br>" : `❌ 정답: <b>${item.answer}</b><br>`) + item.tip;
+  moveRunner();
+
+  $("next-btn").textContent = current === QUESTIONS.length - 1 ? "결과 보기 🏁" : "다음 문제 →";
+  $("next-btn").classList.remove("hidden");
+}
+
+function next() {
+  current++;
+  if (current < QUESTIONS.length) showQuestion();
+  else finish();
+}
+
+// 결과 저장: 지금(1단계)은 이 브라우저에만 저장해요.
+// 3단계에서 이 함수만 바꾸면 Supabase(DB)에 저장되고, 교사 현황판에 나타나요.
+function saveResults(rows) {
+  try {
+    const saved = JSON.parse(localStorage.getItem("quiz_results") || "[]");
+    localStorage.setItem("quiz_results", JSON.stringify(saved.concat(rows)));
+  } catch (e) { /* 저장이 막힌 환경이면 건너뜀 */ }
+}
+
+function finish() {
+  const now = new Date().toISOString();
+  saveResults(records.map(r => ({ nickname, ...r, created_at: now })));
+
+  const correctCount = records.filter(r => r.correct).length;
+  $("score").textContent = `${correctCount} / ${QUESTIONS.length}`;
+  $("result-msg").textContent =
+    correctCount === QUESTIONS.length ? `🏆 ${nickname}님, 완벽한 결승선 통과!` :
+    correctCount >= QUESTIONS.length * 0.7 ? `👏 ${nickname}님, 잘 달렸어요!` :
+    `💪 ${nickname}님, 해설을 보고 한 번 더 달려 볼까요?`;
+
+  $("result-table").innerHTML = records.map((r, i) => {
+    const item = QUESTIONS.find(q => q.id === r.question_id);
+    return `<tr><td>${i + 1}</td><td>${item.answer}</td>
+      <td class="${r.correct ? "ox-o" : "ox-x"}">${r.correct ? "O" : "X"}</td></tr>`;
+  }).join("");
+  show("result-screen");
+}
+
+function start() {
+  nickname = $("nickname").value.trim();
+  if (!nickname) { alert("번호나 닉네임을 입력해 주세요."); return; }
+  current = 0;
+  records = [];
+  moveRunner();
+  show("game-screen");
+  showQuestion();
+}
+
+$("start-btn").onclick = start;
+$("nickname").addEventListener("keydown", e => { if (e.key === "Enter") start(); });
+$("next-btn").onclick = next;
+$("retry-btn").onclick = () => show("start-screen");
+</script>
+</body>
+</html>
